@@ -77,6 +77,16 @@ python -m qqfc.qr exports/input/poster.png exports/lap-01
 
 ## 5. 交给 AI 继续分析
 
+完成第 3 节后，在本地运行第一个转向预测实验。无需 GPU 或机器学习依赖。
+
+```shell
+python -m qqfc.baseline exports/example-a exports/example-b --out exports/steering.json
+```
+
+第一个目录用来训练，第二个目录用来测试。两边各应产生 79 个连续三帧样本。检查 `hold`、`knn` 和 `knn_with_previous` 下的 `accuracy`、`change_hits`、`changes`、`false_changes`。重复运行时改用新输出名或去掉 `--out` 直接看终端。算法、样本限制和实测见[转向预测](training.md#下一快照转向预测)。
+
+要复用网页分析结果，解压两场不同比赛的分析 ZIP，分别传入含有 `summary.json` 和 `frames.csv` 的目录。无需传输原始录像。默认要求两场地图和协议一致，另需自行确认车型、改装、宠物和地图版本是否可比。人工样例只用于检查流程，无法代表真实游戏精度。
+
 先在本机记录提交号、Python 版本、客户端版本、赛道和车辆配置。建议让 AI 只读打开筛选后的文件，可使用下面这段任务说明。
 
 > 阅读 docs/training.md、docs/skills.md 与 docs/nitro.md。只分析我指定的导出目录，排除 private 及原始录制文件。先检查协议、时间顺序、采样间隔、序号断点和冲线后记录。列出每场能直接观察的按键、技巧标记和效果，区分未采到与未发生。只用当前和过去的车辆状态预测下一快照操作，按整场划分数据，与沿用上一帧动作比较。报告每个标签的样本量、误差、可能泄漏的列和还需要采集的对照数据。给出可复跑的命令和输出文件路径。

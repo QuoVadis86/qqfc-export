@@ -23,3 +23,10 @@ jobs:
       - run: node --check qqfc/web/mesh.js
       - run: python -m qqfc.viewer --demo
       - run: python -m qqfc.viewer
+      - run: python -m qqfc.example
+      - run: python -m qqfc.replay exports/example-a.rep exports/example-a
+      - run: python -m qqfc.replay exports/example-b.rep exports/example-b
+      - run: python -m qqfc.audit exports/example-a exports/example-b
+      - run: python -m qqfc.transitions exports/example-a exports/example-b
+      - run: python -m qqfc.baseline exports/example-a exports/example-b
+      - run: python -m qqfc.viewer
