@@ -2,35 +2,31 @@
 
 一个本地赛道与录像数据浏览器。支持从本机数据表构建赛道和宠物目录，解析已验证的单人 REP 文件，查看车辆轨迹、按键快照和宠物状态。浏览器端不依赖游戏客户端或第三方 CDN。
 
-## 快速开始
+## 五分钟跑通
 
-需要 Python 3.10 或更新版本。在仓库根目录运行以下命令即可生成合成数据示例。双击 `exports/demo.html` 即可查看，无需游戏或账号。
-
-```shell
-python -m qqfc.viewer --demo
-python -m unittest discover -v
-```
-
-首次克隆就能运行以下命令，无需安装游戏或提取赛道。打开[本机上传页](http://127.0.0.1:8741/#upload)导入自己的单人 REP，按 Ctrl+C 结束前台服务。直接打开 `exports/index.html` 可离线查看构建时的数据。
+安装 Git 和 Python 3.10 或更新版本。在终端执行下列命令，核心流程只用标准库。两份人工样例不含玩家数据，不需要游戏、模拟器或登录。
 
 ```shell
+git clone https://github.com/QuoVadis86/qqfc-export.git
+cd qqfc-export
+python -m qqfc.example
 python -m qqfc.viewer
 python -m qqfc.serve
 ```
 
-## 本地资源预览
+打开[本机上传页](http://127.0.0.1:8741/#upload)，选择 `exports/example-a.rep`，点击「一键解析」。应显示 **81 帧、86 个包、4 条技巧标记、2 次氮气开启**。按 Ctrl+C 结束服务。只想看静态示例时运行 `python -m qqfc.viewer --demo`，双击 `exports/demo.html`。
 
-### 蓝叠练习局触摸采集
+| 想完成的任务 | 入口 |
+| --- | --- |
+| 在另一台机器复现、检查结果、交给 AI 继续分析 | [从安装到导出的完整教程](docs/reproduce.md) |
+| 读取自己的 REP、了解协议与未确认字段 | [回放数据说明](docs/replay.md) |
+| 采集自己操作的按下、移动和松开 | [蓝叠练习局采集](docs/touch.md) |
+| 添加本机赛道、宠物、图标和模型 | [元数据构建](docs/catalog.md) |
+| 选择训练特征、排查标签泄漏 | [训练前核对](docs/training.md) |
 
-先打开 QQ 飞车手游的练习场，在仓库根目录运行 `python -m qqfc.touch` 检查设备。开始前松开所有按键，运行 `python -m qqfc.touch --record 20` 做一次 20 秒短测，切回蓝叠操作。依次用鼠标点左转、用映射键点右转、同时按方向和漂移、最后短按小喷和氮气。预留一两秒让松开事件写入，再等自动停止。按 Ctrl+C 可提前结束，但未写入的末尾一批事件可能丢失。正式跑图可把时长改成 180 秒。
+公开库只包含代码、测试与说明。文档的真实样本数据用于解释字段，复现对应数字需要同一份原始文件。合成样例用于验证软件流程。
 
-默认使用 `adb -s emulator-5554`，可用 `--serial` 指定另一台已连接的蓝叠。只读蓝叠虚拟触屏的多点事件。采集时定期检查安卓前台与屏幕尺寸，检测到离开游戏就停止。请只在练习场使用，期间不要输入聊天或账号信息。原始触点 CSV 存在 `exports/touch/`，不随分析包分享。
-
-用 `slot` 和 `contact` 区分同时按住的触点。每次按住的时长等于对应 `up` 与 `down` 的 `device_us` 差除以 1000，单位为毫秒。`since_first_ms` 以首次采到的触摸为零，仍需与影子比赛时钟对齐。坐标按安卓屏幕尺寸换算，空坐标代表设备未上报该轴。若只有鼠标触摸有记录，映射按键可能绕过此触摸设备，不能把空白当作松键。
-
-时间戳及触点解析依据 [Android getevent](https://source.android.com/docs/core/interaction/input/getevent) 和 [Linux 多点触摸协议](https://docs.kernel.org/input/multi-touch-protocol.html)。
-
-### 资源与回放
+## 资源与回放
 
 按[元数据构建说明](docs/catalog.md)生成可选资源后，打开[赛车库](http://127.0.0.1:8741/#car)，选择「有模型」，拖动旋转、滚轮缩放、双击复位。部分赛车可切换皮肤。点击「导出 GLB」保存当前静态模型。赛车图标和宠物形态图可直接下载为 WebP。
 

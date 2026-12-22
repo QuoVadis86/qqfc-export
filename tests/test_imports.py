@@ -8,6 +8,7 @@ from pathlib import Path
 from threading import Thread
 from unittest.mock import patch
 
+from qqfc.example import sample
 from qqfc.imports import PUBLIC_FILES
 from qqfc.serve import create_server
 
@@ -56,6 +57,22 @@ class ImportTests(unittest.TestCase):
         self.assertEqual(self.request("/api/runs")[1], b"[]")
         self.assertEqual(self.request("/api/runs/" + "a" * 64 + "/private/original.rep")[0], 404)
         self.assertEqual(self.request("/api/runs/../../summary.json")[0], 404)
+
+    def test_clean_install_upload(self):
+        payload = sample()
+        status, response = self.request("/api/import/rep", payload)
+        self.assertEqual(status, 201, response[:200])
+        entry = json.loads(response)["entry"]
+        self.assertEqual(entry["frame_count"], 81)
+        self.assertEqual(entry["packets"], 86)
+        url = "/api/runs/" + entry["run"] + "/analysis.zip"
+        with zipfile.ZipFile(io.BytesIO(self.request(url)[1])) as files:
+            self.assertFalse(set(files.namelist()) - set(PUBLIC_FILES))
+            self.assertTrue(json.loads(files.read("audit.json"))["byte_exact"])
+            self.assertEqual(len(files.read("skills.csv").splitlines()), 5)
+            nitro = json.loads(files.read("nitro_summary.json"))
+            self.assertEqual((nitro["onsets"], nitro["matched"]), (2, 1))
+        self.assertEqual(self.request("/api/import/rep", payload)[0], 200)
 
     @unittest.skipUnless(SAMPLE.is_file(), "requires local REP")
     def test_roundtrip(self):

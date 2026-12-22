@@ -46,8 +46,9 @@ def device_group(prefix):
                     yield item.name, archive.extractfile(item).read()
 
 
-def inventory(members, path):
+def inventory(members, path, *, find_config=False):
     found = []
+    config = None
     skipped = 0
     for name, blob in members:
         if not blob.startswith(b"UnityFS"):
@@ -59,8 +60,17 @@ def inventory(members, path):
             continue
         if b"TrackPointDataList" in raw and b"CheckPointConfig" in raw:
             found.append(name + " CheckPointConfig")
+        if find_config and all(
+            table in raw
+            for table in (b"RoadMapConfig.bytes", b"VehicleConfig.bytes", b"PetLevelUpCfg.bytes")
+        ):
+            if config is not None and config != blob:
+                raise ValueError("Multiple distinct configuration bundles in the same source")
+            print("Configuration candidate:", name)
+            config = blob
     path.write_text("".join(s + "\n" for s in found), encoding="utf8")
     print(path, len(found), "candidates,", skipped, "unsupported bundles")
+    return config
 
 
 if __name__ == "__main__":
@@ -68,8 +78,26 @@ if __name__ == "__main__":
     parser.add_argument("--apk", type=Path, default=Path(".analysis/base.apk"))
     parser.add_argument("--output", type=Path, default=Path(".analysis"))
     parser.add_argument("--device", action="store_true", help="also read installed bundles via adb")
+    parser.add_argument(
+        "--save-config",
+        action="store_true",
+        help="Save the detected metadata bundle as a6.ab, preferring device files",
+    )
     args = parser.parse_args()
     args.output.mkdir(exist_ok=True, parents=True)
-    inventory(apk_members(args.apk), args.output / "listapk")
+    config = inventory(apk_members(args.apk), args.output / "listapk", find_config=args.save_config)
     if args.device:
-        inventory(device_members(), args.output / "listext")
+        external = inventory(
+            device_members(), args.output / "listext", find_config=args.save_config
+        )
+        config = external or config
+    if args.save_config:
+        if config is None:
+            parser.error("No supported configuration bundle found. Track indexes were still saved.")
+        target = args.output / "a6.ab"
+        if target.exists() and target.read_bytes() != config:
+            parser.error(f"{target} contains different data. Choose a fresh --output directory.")
+        if not target.exists():
+            with target.open("xb") as stream:
+                stream.write(config)
+        print("Metadata saved:", target)

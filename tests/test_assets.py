@@ -7,12 +7,25 @@ from pathlib import Path
 from unittest import TestCase
 from unittest.mock import patch
 
+from qqfc.catalog.inventory import inventory
 from qqfc.catalog.models import MESH_HEADER, candidate
 from qqfc.catalog.vehicles import item_records
 from qqfc.viewer import asset_data
 
 
 class AssetTests(TestCase):
+    def test_config_detection(self):
+        tables = b"RoadMapConfig.bytes VehicleConfig.bytes PetLevelUpCfg.bytes"
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch("qqfc.catalog.inventory.unity_data", return_value=tables),
+        ):
+            path = Path(tmp) / "index"
+            first = ("one", b"UnityFS-a")
+            self.assertEqual(inventory([first], path, find_config=True), first[1])
+            with self.assertRaises(ValueError):
+                inventory([first, ("two", b"UnityFS-b")], path, find_config=True)
+
     def test_prefab_is_not_body_geometry(self):
         name = b"\x0d\0\0\0Car_Lod0_Mesh\0\0\0"
         self.assertIsNone(MESH_HEADER.search(name + b"\0\0\x01\0"))

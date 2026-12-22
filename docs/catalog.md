@@ -4,15 +4,35 @@
 
 ## 准备输入
 
-把本机的安装包副本放在 `.analysis/base.apk`。本次配置表来自游戏文件目录下的 `IFS/AssetBundles/a6/a6a569b69a1e5e1d89d53212396f3afa`，作为 `.analysis/a6.ab` 输入。文件名仅对应本次安装版本。若需合并外部资源，请先用 adb devices 确认目标是唯一连接的模拟器。
+本节是可选步骤。先在游戏中下载需要的资源，准备自己有权读取的 Android 安装包副本。已持有文件时将其放在 `.analysis/base.apk`，只读 APK 可以跳过连接设备的步骤。只生成影子回放无需这些材料。
+
+### 从本机模拟器准备输入
+
+安装 Android Platform Tools 并在模拟器中启用 ADB。以下 PowerShell 命令适用于只有一台已授权设备的环境。检查 `adb devices` 仅显示一个状态为 `device` 的目标再继续。获取不到路径或系统拒绝读取时，请改用自己的本地安装包。
+
+```powershell
+adb devices
+New-Item -ItemType Directory -Force .analysis | Out-Null
+$apk = adb shell pm path com.tencent.tmgp.speedmobile | Where-Object { $_.Trim().EndsWith('/base.apk') } | Select-Object -First 1
+if (-not $apk) { throw '找不到游戏 base.apk' }
+if (Test-Path .analysis/base.apk) { throw '已有安装包，请使用新的工作目录' }
+adb pull ($apk.Trim() -replace '^package:', '') .analysis/base.apk
+```
+
+### 建立资源索引
+
+安装可选依赖。下列操作扫描包内及模拟器外部已安装的资源，可能需要较长时间和临时磁盘空间。
 
 ```shell
+python -m pip install -e ".[catalog]"
+python -m qqfc.catalog.inventory --device --save-config
 python -m qqfc.catalog.names .analysis/a6.ab
 python -m qqfc.catalog.pets .analysis/a6.ab
-python -m qqfc.catalog.inventory --device
 python -m qqfc.catalog.courses
 python -m qqfc.viewer
 ```
+
+`--save-config` 以三张表的名称搜索配置包，优先使用设备外部文件，保存为本地别名 `.analysis/a6.ab`。不同版本的实际文件名会变化。若已有确认过的配置包，手工放到该路径并省略 `--save-config`。如果只有几何索引，仍可先运行 courses 和 viewer 查看路线。多个候选冲突或已有不同配置时停止，避免静默混用。
 
 只用 APK 的几何数据时，省略 inventory 的 --device，并为 courses 增加 --apk-only。已有地图 JSON 时运行 `python -m qqfc.catalog.courses --rebuild` 仅更新预览目录。提取脚本优先读取外部资源，保留已存在的同编号配置。更换版本时用新的输出目录并核对 course_sources.json 的版本冲突。
 
