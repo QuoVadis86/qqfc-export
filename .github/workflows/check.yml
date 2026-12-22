@@ -1,0 +1,25 @@
+name: Checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install . ruff==0.17.8
+      - run: ruff check qqfc tests
+      - run: ruff format --check qqfc tests
+      - run: python -m unittest discover -v
+      - run: node --check qqfc/web/app.js
+      - run: node --check qqfc/web/imports.js
+      - run: node --check qqfc/web/assets.js
+      - run: node --check qqfc/web/mesh.js
+      - run: python -m qqfc.viewer --demo
+      - run: python -m qqfc.viewer

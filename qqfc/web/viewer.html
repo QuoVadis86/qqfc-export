@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>弯心 · 赛道与影子数据</title>
+<style>/*STYLES*/</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 44 36" width="42" height="36" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="5" d="M3 29 16 7h14a8 8 0 0 1 7 12l-6 10H16l9-15"/></svg>弯心<span>APEX LAB</span></div>
+  <nav><button data-tab="map">赛道库</button><button data-tab="car">赛车库</button><button data-tab="pet">宠物库</button><button data-tab="replay">影子回放</button></nav>
+  <div class="controls tools"><div class="status"><i></i> 本地数据</div><button id="importReplay" class="action primary">↑ 上传影子</button></div>
+</header>
+<main>
+  <aside>
+    <div class="finder"><div class="title"><h2 id="kind"></h2><span id="count"></span></div>
+    <input type="search" id="search" placeholder="搜索名称或编号" aria-label="搜索名称或编号">
+    <div id="filters"></div></div>
+    <div id="items"></div>
+    <div id="asideTip"></div>
+  </aside>
+  <article id="panel"></article>
+</main>
+<input id="file" type="file" accept=".json" hidden>
+<dialog id="importer" aria-labelledby="importTitle">
+  <div class="row"><h2 id="importTitle">上传影子</h2><button id="closeImport" aria-label="关闭">×</button></div>
+  <p class="sub">选择单人影子文件，或粘贴官方分享截图。</p>
+  <input type="file" id="source" accept=".rep,.png,.jpg,.jpeg" hidden>
+  <button id="dropZone">
+    <svg width="36" height="36" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M16 21V4m-7 7 7-7 7 7M5 19v6a3 3 0 0 0 3 3h16a3 3 0 0 0 3-3v-6"/></svg>
+    <strong id="sourceName">点击选择或拖放文件</strong>
+    <small id="sourceInfo">REP · PNG · JPG　最多 32 MiB</small>
+  </button>
+  <p class="sub">REP 只在本机解析。分享图在本机识别，解析时会从腾讯下载对应录像。原始文件和解析结果保留在本机。</p>
+  <p id="importStatus" role="status" aria-live="polite"></p>
+  <button id="parse" class="action primary" disabled>一键解析</button>
+  <a id="localLink" href="http://127.0.0.1:8741/#upload" hidden>打开本机解析页面 ↗</a>
+</dialog>
+<div role="alert" id="error" hidden></div>
+<script>const db=/*CATALOG*/null;</script>
+<!--ASSETS-->
+<script>/*SCRIPT*/</script>
+</body></html>
