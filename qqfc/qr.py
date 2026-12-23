@@ -80,7 +80,17 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 def fetch_poster(data):
-    url = decode_image(data)
+    return fetch_record(decode_image(data))
+
+
+def fetch_record(url):
+    """Use the same narrow origin and file format for direct game share links."""
+    if (
+        not isinstance(url, str)
+        or not url.startswith("https://")
+        or not REPLAY.fullmatch("QsmShareRecord-" + url[8:])
+    ):
+        raise ValueError("只支持已验证的腾讯录像分享地址")
     # No game login, browser cookies, QR attribution parameters or open redirects.
     try:
         with build_opener(NoRedirect).open(url, timeout=20) as response:

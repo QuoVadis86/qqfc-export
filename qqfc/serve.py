@@ -11,9 +11,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from shutil import copyfileobj
 
-from qqfc.dataset import inventory
-from qqfc.imports import history, import_replay
 from qqfc.qr import LIMIT
+from qqfc.recordings.imports import display_entry, history, import_replay
+from qqfc.training.dataset import inventory
 
 RESOURCE = re.compile(r"/api/runs/([a-f0-9]{64})/(trajectory\.json|race_frames\.csv|analysis\.zip)")
 
@@ -101,9 +101,7 @@ class Viewer(BaseHTTPRequestHandler):
             key, reused = import_replay(
                 self.server.root, data, poster=self.path.endswith("/poster")
             )
-            entry = json.loads(
-                (self.server.root / "uploads" / key / "entry.json").read_text(encoding="utf8")
-            )
+            entry = display_entry(self.server.root / "uploads" / key)
         except ImportError:
             return self.respond(
                 {"error": "未安装二维码识别依赖，请安装项目的 qr 可选依赖或直接上传 REP"}, 503

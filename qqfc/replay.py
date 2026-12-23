@@ -12,10 +12,11 @@ import zipfile
 from collections import Counter
 from pathlib import Path
 
-from qqfc.nitro import export_nitro
-from qqfc.pet import export_pet
-from qqfc.skills import write_skills
-from qqfc.track import match
+from qqfc import MOVEMENT_PROTOCOLS
+from qqfc.recordings.nitro import export_nitro
+from qqfc.recordings.pet import export_pet
+from qqfc.recordings.skills import write_skills
+from qqfc.recordings.track import match
 
 MAGIC = b"QQSpeedMobile\0"
 PACKET = struct.Struct(">HII")
@@ -170,7 +171,7 @@ def read_header(b):
     if end > len(b):
         raise ValueError("描述区被截断")
     h = dict(protocol=version, description_bytes=length)
-    if version in (4006, 14924) and length >= 44:
+    if version in MOVEMENT_PROTOCOLS and length >= 44:
         mark, inst, map_id, mode, race, play, uid, count = struct.unpack_from(">QQIBBBQB", b, 22)
         h.update(
             video_mark=mark,
@@ -208,7 +209,7 @@ def read_header(b):
                 mvp=mvp,
                 remaining_hex=b[j + 10 : end].hex(),
             )
-            if version == 14924 and end - j == 31:
+            if version in (14924, 15327) and end - j == 31:
                 car, level, path, pet, ai, support = struct.unpack_from(">IIIIBI", b, j + 10)
                 h.update(
                     car_id=car,
@@ -394,6 +395,8 @@ def export_bytes(original, folder, *, maps=None, web=False):
     moves, events, index, players = [], [], [], {}
     extra = {"collision": [], "ecu_energy": [], "active_feature": [], "behavior": []}
     checks = {}
+    finish = {}
+    result = {}
     last = {}
     with (private / "packets.jsonl").open("w", encoding="utf8") as f:
         for p in records(b, pos):
@@ -426,8 +429,10 @@ def export_bytes(original, folder, *, maps=None, web=False):
             if profile and p["msg_id"] not in (3019, 3055):
                 fields = p["fields"] = decode_control(a, p["kind"])
                 if p["kind"] == "finish":
+                    finish = fields
                     checks["finish_score_ms"] = fields.get("score_ms")
                 if p["kind"] == "result":
+                    result = fields
                     checks["result_map_id"] = fields.get("map_id")
                 if p["kind"] in extra:
                     cols = {
@@ -474,11 +479,24 @@ def export_bytes(original, folder, *, maps=None, web=False):
         race = [r for r in moves if r["after_score"] == 0]
         summary["race_frames"] = len(race)
         write_csv(folder / "race_frames.csv", race)
-        if profile and header["protocol"] in (14924, 4006):
+        if profile and header["protocol"] in MOVEMENT_PROTOCOLS:
             write_skills(folder, race)
             export_nitro(folder, race, events)
     if not moves or summary["counts"].get("transfer"):
         summary["warning"] = "有未识别的记录或协议，仅保留原始包的部分不能用于训练。"
+    if header["protocol"] == 15327 and (
+        not header.get("score_ms")
+        or header.get("finish") != 1
+        or header.get("lost") != 0
+        or "car_id" not in header
+        or checks.get("finish_score_ms") != header["score_ms"]
+        or checks.get("result_map_id") != header["map_id"]
+        or set(players) != {header.get("player_uid")}
+        or finish.get("player_uid") != header.get("player_uid")
+        or result.get("player_count") != 1
+        or any(p.get("protocol") != 15327 for p in (finish, result))
+    ):
+        summary["warning"] = "15327 单人录像未通过描述区、冲线与结算核对，禁止训练。"
     if profile and header["protocol"] == 14924:
         summary["pet"] = export_pet(folder)
     write_json(folder / "summary.json", summary)

@@ -1,5 +1,6 @@
 """End-to-end import and download checks with an isolated output library."""
 
+import json
 import os
 import shutil
 import tempfile
@@ -27,6 +28,21 @@ def check(page, url, shots):
     page.locator("#parse").click()
     page.wait_for_selector("#archive")
     assert "1268" in page.locator("#frame").inner_text()
+    folder = page.locator(".replayFolder[open]")
+    assert "天工水城" in folder.locator("summary").inner_text()
+    driver = folder.locator(".item.chosen small bdi").inner_text()
+    assert driver and driver in page.locator("h1").inner_text()
+    assert "天工水城" not in folder.locator(".item.chosen").inner_text()
+    assert folder.locator(".item.chosen strong").inner_text() == "01:24.510"
+    assert folder.locator(".item.chosen small").inner_text() == f"{driver} · 1268 帧"
+    folder.locator("summary").click()
+    assert not page.locator(".item.chosen").is_visible()
+    page.locator("#search").fill(driver)
+    assert page.locator(".item.chosen").is_visible()
+    page.locator("#search").fill("")
+    with page.expect_download() as trajectory:
+        page.locator("#save").click()
+    assert "driver" not in json.loads(trajectory.value.path().read_bytes())
     page.locator('[data-skill="21"]').click()
     assert page.locator("#seek").input_value() == "57469"
     assert "侧身" in page.locator("#keys .key.on").all_text_contents()

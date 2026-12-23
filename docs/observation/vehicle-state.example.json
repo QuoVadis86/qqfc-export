@@ -1,0 +1,48 @@
+{
+  "schema": "qqfc.vehicle_state.v1",
+  "run_id": "synthetic-practice-01",
+  "mode": "live",
+  "seq": 42,
+  "map_id": 206,
+  "vehicle_id": null,
+  "config_id": "example-layout-1",
+  "as_of_ns": 6000000000,
+  "sources": {
+    "hud": {
+      "kind": "vision",
+      "seq": 310,
+      "observed_ns": 5980000000,
+      "received_ns": 5988000000,
+      "ready_ns": 5994000000
+    },
+    "road": {
+      "kind": "vision",
+      "seq": 108,
+      "observed_ns": 5950000000,
+      "received_ns": 5958000000,
+      "ready_ns": 5998000000
+    },
+    "keyboard": {
+      "kind": "input",
+      "seq": 605,
+      "observed_ns": 5999000000,
+      "received_ns": 5999000000,
+      "ready_ns": 5999000000
+    }
+  },
+  "fields": {
+    "race.phase": {"value": "racing", "source": "hud"},
+    "motion.hud_kmh": {"value": 285, "source": "hud", "confidence": 0.98},
+    "track.phase": {"value": "entry", "source": "road", "status": "estimated", "confidence": 0.86},
+    "track.bend": {"value": "right", "source": "road", "status": "estimated"},
+    "car.drifting": {"value": true, "source": "road", "status": "estimated", "confidence": 0.9},
+    "car.drift_phase": {"value": null, "source": "road", "status": "unknown"},
+    "boost.mini_ready": {"value": false, "source": "hud"},
+    "boost.nitro_active": {"value": true, "source": "hud", "status": "estimated"},
+    "boost.nitro_count": {"value": 0, "source": "hud"},
+    "input.D": {"value": true, "source": "keyboard"},
+    "input.D_held_ms": {"value": 145, "source": "keyboard"},
+    "input.SPACE": {"value": false, "source": "keyboard"},
+    "input.Q": {"value": false, "source": "keyboard"}
+  }
+}

@@ -14,8 +14,8 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install . ruff==0.17.8
-      - run: ruff check qqfc tests
-      - run: ruff format --check qqfc tests
+      - run: ruff check qqfc tests tools
+      - run: ruff format --check qqfc tests tools
       - run: python -m unittest discover -v
       - run: node --check qqfc/web/app.js
       - run: node --check qqfc/web/imports.js
@@ -26,7 +26,7 @@ jobs:
       - run: python -m qqfc.example
       - run: python -m qqfc.replay exports/example-a.rep exports/example-a
       - run: python -m qqfc.replay exports/example-b.rep exports/example-b
-      - run: python -m qqfc.audit exports/example-a exports/example-b
-      - run: python -m qqfc.transitions exports/example-a exports/example-b
-      - run: python -m qqfc.baseline exports/example-a exports/example-b
+      - run: python -m qqfc.recordings.audit exports/example-a exports/example-b
+      - run: python -m qqfc.recordings.transitions exports/example-a exports/example-b
+      - run: python -m qqfc.training.baseline exports/example-a exports/example-b
       - run: python -m qqfc.viewer

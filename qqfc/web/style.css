@@ -229,6 +229,70 @@ select {
   margin-top: 3px;
   font-size: 12px;
 }
+.replayFolder .item strong {
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.4px;
+}
+.replayFolder .item small {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.replayFolder + .replayFolder {
+  margin-top: 5px;
+}
+.replayFolder summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 10px 8px;
+  border-radius: 8px;
+  background: #1b2430;
+  font-size: 14px;
+}
+.replayFolder summary::-webkit-details-marker {
+  display: none;
+}
+.replayFolder summary svg {
+  flex: none;
+  color: var(--blue);
+}
+.replayFolder summary strong {
+  overflow-wrap: anywhere;
+}
+.replayFolder summary small {
+  margin-left: auto;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.replayFolder summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: rotate(-45deg);
+  margin-right: 3px;
+}
+.replayFolder[open] summary::after {
+  transform: rotate(45deg);
+}
+.replayFolder .item {
+  padding: 9px 8px;
+  margin-top: 3px;
+  gap: 9px;
+}
+.replayFolder .item .icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+}
+.replayFolder .item > div {
+  min-width: 0;
+}
 .item:hover,
 button.action:hover,
 #filters button:hover {
@@ -279,6 +343,7 @@ h1 {
   letter-spacing: 0.6px;
 }
 h1 small {
+  overflow-wrap: anywhere;
   font-weight: 400;
   vertical-align: middle;
   margin-left: 10px;
@@ -431,6 +496,39 @@ select {
   color: #0c1016;
   background: var(--mint);
   border-color: var(--mint);
+}
+.compareBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+#comparison table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  margin: 8px 0;
+  font-variant-numeric: tabular-nums;
+}
+#comparison th,
+#comparison td {
+  font-size: 13px;
+  text-align: center;
+  padding: 7px 2px;
+  border-bottom: 1px solid var(--line);
+}
+#comparison thead {
+  color: var(--muted);
+}
+#comparison tbody tr:last-child {
+  color: var(--mint);
+}
+#comparison td.diff {
+  background: #392b21;
+  color: var(--orange);
+  font-weight: 600;
 }
 #petstate {
   color: var(--orange);
@@ -610,6 +708,9 @@ select {
   aside {
     max-height: 275px;
     margin-bottom: 16px;
+  }
+  aside:has(.replayFolder) {
+    max-height: 335px;
   }
   article {
     overflow: visible;

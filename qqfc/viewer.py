@@ -5,9 +5,10 @@ import base64
 import csv
 import json
 import math
+import unicodedata
 from pathlib import Path
 
-from qqfc.skills import DRIFT_IDS, SKILLS
+from qqfc.recordings.skills import DRIFT_IDS, SKILLS
 
 ROOT = Path(__file__).resolve().parent / "web"
 OUT = Path.cwd() / "exports"
@@ -16,6 +17,28 @@ GHOST = "trajectory.v1"
 
 def load(path):
     return json.loads(path.read_text(encoding="utf-8-sig"))
+
+
+def driver_name(folder):
+    """Local display only. Never use account identifiers as a fallback."""
+    try:
+        header = load(folder / "private" / "header.json")
+    except (OSError, ValueError):
+        return ""
+    name = header.get("name") if isinstance(header, dict) else None
+    if not isinstance(name, str):
+        return ""
+    # Game font decorations and bidi overrides do not render reliably in a browser.
+    return (
+        "".join(
+            c
+            for c in name
+            if unicodedata.category(c) not in {"Cc", "Co", "Cs", "Zl", "Zp"}
+            and (unicodedata.category(c) != "Cf" or c in "\u200c\u200d")
+        )
+        .strip(" \u3000\u3164")
+        .strip()[:64]
+    )
 
 
 def rows(path):
@@ -131,6 +154,9 @@ def local_data():
     data.update(asset_data(OUT))
     if (catalog / "snapshot.json").exists():
         data["snapshot"] = load(catalog / "snapshot.json")
+    comparison = OUT / "ai/tiangong-v2/comparison.json"
+    if comparison.is_file():
+        data["comparisons"] = load(comparison)
     ghosts = []
     for path in sorted(OUT.glob("*/summary.json")):
         folder = path.parent
@@ -141,6 +167,7 @@ def local_data():
             folder.name, folder.name
         )
         ghost = make_ghost(folder, meta, title)
+        ghost["driver"] = driver_name(folder)
         ghost["sourceId"] = meta.get("source_sha256")
         ghosts.append(ghost)
     data["ghosts"] = sorted(ghosts, key=lambda g: g["map_id"] != 206)

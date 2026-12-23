@@ -152,6 +152,40 @@ function icon(m) {
     '"/></svg>'
   );
 }
+function replayFolders(cards, query) {
+  const folders = new Map();
+  items.forEach((r, i) => {
+    if (!folders.has(r.map_id)) folders.set(r.map_id, []);
+    folders.get(r.map_id).push(i);
+  });
+  $("count").textContent = folders.size + " 张图 · " + items.length + " 场";
+  return [...folders]
+    .sort(([a], [b]) => mapName(a).localeCompare(mapName(b), "zh-CN") || a - b)
+    .map(([id, indices]) => {
+      const open = query || id === selected.replay?.map_id;
+      const content = indices
+        .sort((a, b) => items[a].score_ms - items[b].score_ms)
+        .map((i) => cards[i])
+        .join("");
+      return (
+        '<details class="replayFolder"' +
+        (open ? " open" : "") +
+        ">" +
+        '<summary><svg width="18" height="16" viewBox="0 0 18 16" aria-hidden="true">' +
+        '<path d="M1 3q0-1 1-1h5l2 2h7q1 0 1 1v8q0 1-1 1H2q-1 0-1-1Z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>' +
+        "<strong>" +
+        esc(mapName(id)) +
+        "</strong><small>#" +
+        id +
+        " · " +
+        indices.length +
+        " 场</small></summary>" +
+        content +
+        "</details>"
+      );
+    })
+    .join("");
+}
 function showList() {
   const query = $("search").value.trim().toLowerCase();
   items = tabs[tab].list.filter((r) => {
@@ -193,55 +227,52 @@ function showList() {
       ...Object.values(r.name_sources || {}),
       ...(r.shapes || []).map((x) => x.name),
     ];
-    if (tab === "replay") tokens.push(mapName(r.map_id));
+    if (tab === "replay")
+      tokens.push(mapName(r.map_id), r.driver, time(r.score_ms));
     return tokens.join(" ").toLowerCase().includes(query);
   });
   $("count").textContent = items.length + " 条";
+  const cards = items.map((r, i) => {
+    const symbol =
+      tab === "map"
+        ? icon(r)
+        : tab === "replay"
+          ? '<span class="icon">▷</span>'
+          : thumbnail(tab, r);
+    const replay = tab === "replay";
+    const driver = r.driver || (r.run || r.sourceId ? "未署名车手" : r.title);
+    const sub = r.photos
+      ? r.photos.length + " 张 · 仅资源名"
+      : tab === "map"
+        ? "#" + r.id + " · " + (r.geo ? fmt(r.geo.points) + " 个点" : "仅配置")
+        : tab === "pet"
+          ? "#" + r.id + " · " + r.skills.length + " 级配置"
+          : tab === "car"
+            ? (r.model || "物品 #" + r.id) + (r.models.length ? " · 3D" : "")
+            : (r.frame_count ?? r.frames.length) + " 帧";
+    return (
+      '<button class="item ' +
+      (selected[tab] === r ? "chosen" : "") +
+      '" data-i="' +
+      i +
+      '">' +
+      symbol +
+      "<div><strong>" +
+      esc(replay ? time(r.score_ms) : (r.name ?? r.title)) +
+      "</strong><small>" +
+      (replay ? '<bdi class="driver">' + esc(driver) + "</bdi> · " : "") +
+      esc(sub) +
+      "</small></div></button>"
+    );
+  });
   $("items").innerHTML =
-    items
-      .map((r, i) => {
-        const symbol =
-          tab === "map"
-            ? icon(r)
-            : tab === "replay"
-              ? '<span class="icon">▷</span>'
-              : thumbnail(tab, r);
-        const sub = r.photos
-          ? r.photos.length + " 张 · 仅资源名"
-          : tab === "map"
-            ? "#" +
-              r.id +
-              " · " +
-              (r.geo ? fmt(r.geo.points) + " 个点" : "仅配置")
-            : tab === "pet"
-              ? "#" + r.id + " · " + r.skills.length + " 级配置"
-              : tab === "car"
-                ? (r.model || "物品 #" + r.id) +
-                  (r.models.length ? " · 3D" : "")
-                : time(r.score_ms) +
-                  " · " +
-                  (r.frame_count ?? r.frames.length) +
-                  " 帧";
-        return (
-          '<button class="item ' +
-          (selected[tab] === r ? "chosen" : "") +
-          '" data-i="' +
-          i +
-          '">' +
-          symbol +
-          "<div><strong>" +
-          esc(r.name ?? r.title) +
-          "</strong><small>" +
-          esc(sub) +
-          "</small></div></button>"
-        );
-      })
-      .join("") || '<div class="empty">没有匹配的记录</div>';
+    (tab === "replay" ? replayFolders(cards, query) : cards.join("")) ||
+    '<div class="empty">没有匹配的记录</div>';
 }
 function showFilters() {
   $("filters").innerHTML =
     tab === "replay"
-        ? btn("训练样本", "showDataset") + btn("导入轨迹 JSON", "upload")
+      ? btn("训练样本", "showDataset") + btn("导入轨迹 JSON", "upload")
       : tabs[tab].filters
           .map(
             (s, i) =>
@@ -262,6 +293,9 @@ function switchTab(name, item) {
   for (const b of document.querySelectorAll("nav button"))
     b.classList.toggle("chosen", b.dataset.tab === tab);
   $("search").value = "";
+  $("search").placeholder =
+    tab === "replay" ? "搜索车手、赛道或编号" : "搜索名称或编号";
+  $("search").setAttribute("aria-label", $("search").placeholder);
   $("kind").textContent = tabs[tab].name;
   $("asideTip").textContent =
     tab === "map"
@@ -804,6 +838,74 @@ function setupNitro(n, jump) {
     if (r.key_status !== "matched") tr.cells[1].className = "missingKey";
   }
 }
+function setupComparison(g, jump) {
+  const result = db.comparisons?.[g.run || g.sourceId];
+  if (!result?.rows?.length) return () => {};
+  const section = $("comparison"),
+    rows = result.rows,
+    labels = ["方向", "漂移", "侧身", "刹车"],
+    split = { train: "训练场次", validation: "验证场次", test: "留出测试" };
+  section.hidden = false;
+  section.innerHTML =
+    '<div class="compareBar"><div><b>高手与 AI 对照</b> <span class="tag">V2 · ' +
+    esc(split[result.part]) +
+    '</span></div><div class="controls"><select id="compareFilter" aria-label="筛选操作差异">' +
+    ["全部差异", ...labels].map((s) => "<option>" + s + "</option>").join("") +
+    "</select>" +
+    btn("上一处", "comparePrev") +
+    btn("下一处", "compareNext") +
+    '</div></div><div class="compareBar"><small id="compareTime"></small><small id="compareCount"></small></div>' +
+    '<table><thead><tr><th>操作</th>' +
+    labels.map((s) => "<th>" + s + "</th>").join("") +
+    '</tr></thead><tbody id="compareRows"></tbody></table>' +
+    '<small>每 100 ms 用高手的历史操作预测下一周期。橙色表示差异，短按表示周期内按下又松开。</small>';
+  const differs = (row, i) =>
+    (i === 0 || row.actual[i] >= 0) && row.actual[i] !== row.ai[i];
+  let targets, now = 0, last = -2;
+  function filter() {
+    const index = $("compareFilter").selectedIndex - 1;
+    targets = rows
+      .filter((r) =>
+        index < 0 ? labels.some((_, i) => differs(r, i)) : differs(r, index),
+      )
+      .map((r) => r.t);
+    $("comparePrev").disabled = $("compareNext").disabled = !targets.length;
+    $("compareCount").textContent = "差异 " + targets.length + " 处";
+  }
+  $("compareFilter").onchange = filter;
+  filter();
+  $("compareNext").onclick = () => jump(targets.find((t) => t > now) ?? targets[0]);
+  $("comparePrev").onclick = () => jump(targets.findLast((t) => t < now) ?? targets.at(-1));
+  function label(row, i, value) {
+    if (!row) return "—";
+    if (i === 0) return ["左", "无", "右"][value + 1];
+    if (value < 0) return "未知";
+    return row.held[i - 1]
+      ? ["按住", "松开", "松后再按"][value]
+      : ["—", "按下", "短按"][value];
+  }
+  return (t) => {
+    now = t;
+    const index = rows.findLastIndex((r) => r.t <= t);
+    const r = index >= 0 && t - rows[index].t < 200 ? rows[index] : null;
+    const current = r ? index : -1;
+    if (current === last) return;
+    last = current;
+    $("compareTime").textContent = r
+      ? time(r.tick) + " 预测 → " + time(r.t) + " 快照"
+      : "此处没有完整预测窗口";
+    $("compareRows").innerHTML = ["actual", "ai"]
+      .map(
+        (source) =>
+          "<tr><th>" + (source === "ai" ? "AI" : "高手") + "</th>" +
+          labels.map((_, i) =>
+            '<td class="' + (r && differs(r, i) ? "diff" : "") + '">' +
+            label(r, i, r?.[source][i]) + "</td>"
+          ).join("") + "</tr>"
+      )
+      .join("");
+  };
+}
 function showReplay(g) {
   const geo = courses.get(g.map_id),
     frames = g.frames,
@@ -819,8 +921,8 @@ function showReplay(g) {
   };
   $("panel").innerHTML =
     heading(
-      g.title,
-      "",
+      g.driver ? time(g.score_ms) : g.title,
+      g.driver ? "车手 · " + g.driver : "",
       [
         "地图 #" + g.map_id,
         mapName(g.map_id),
@@ -865,6 +967,7 @@ function showReplay(g) {
     '</select></div><b id="readout"></b></div><input type="range" min="0" max="' +
     last +
     '" step="1" id="seek" aria-label="回放进度"><div class="row"><div class="controls" id="keys"></div><small id="frame"></small></div><div id="petstate"></div></div>' +
+    '<section class="card" id="comparison" hidden></section>' +
     '<section class="card" id="skills" hidden></section>' +
     '<details class="evidence" id="nitro" hidden><summary></summary><p></p>' +
     '<small>点击时间定位。各时间差以毫秒计，空白项用 — 表示。道具通知与特性提示采用回放时钟。</small>' +
@@ -904,7 +1007,10 @@ function showReplay(g) {
         .filter(Boolean)
         .join("。") + "。";
   }
-  $("save").onclick = () => save(g, "trajectory-" + g.map_id);
+  $("save").onclick = () => {
+    const { driver, ...trajectory } = g;
+    save(trajectory, "trajectory-" + g.map_id);
+  };
   const draw = setupPlot(geo?.lines || [], g),
     cleanup = stop;
   let t = 0,
@@ -921,11 +1027,13 @@ function showReplay(g) {
     paint();
   }
   const updateSkill = setupSkills(frames, jumpTo);
+  const updateComparison = setupComparison(g, jumpTo);
   setupNitro(g.nitro, jumpTo);
   function paint() {
     const f = sample(frames, t);
     draw(f);
     updateSkill(t);
+    updateComparison(t);
     $("seek").value = t;
     $("readout").textContent = time(Math.round(t)) + " / " + time(g.score_ms);
     $("frame").textContent = f.i + 1 + " / " + frames.length + " 帧";
@@ -1062,6 +1170,7 @@ function validateGhost(g) {
   delete g.nitro;
   delete g.run;
   delete g.sourceId;
+  delete g.driver;
   delete g.frame_count;
   delete g.warning;
   g.effects ??= [];

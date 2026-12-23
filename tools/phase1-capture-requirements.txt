@@ -1,0 +1,14 @@
+# Isolated Windows x64 / CPython 3.12 benchmark, separate from game and training.
+numpy==2.5.5
+typing-extensions==4.16.0
+winrt-runtime==4.2.1
+winrt-windows-foundation==4!10.0.28000.3231
+winrt-windows-foundation-collections==4!10.0.28000.3231
+winrt-windows-graphics==4!10.0.28000.3231
+winrt-windows-graphics-capture==4!10.0.28000.3231
+winrt-windows-graphics-capture-interop==4.0.0
+winrt-windows-graphics-directx==4!10.0.28000.3231
+winrt-windows-graphics-directx-direct3d11==4!10.0.28000.3231
+winrt-windows-graphics-directx-direct3d11-interop==4.1.0
+winrt-windows-graphics-imaging==4!10.0.28000.3231
+winrt-windows-storage-streams==4!10.0.28000.3231
