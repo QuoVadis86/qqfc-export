@@ -241,7 +241,7 @@ function showList() {
 function showFilters() {
   $("filters").innerHTML =
     tab === "replay"
-      ? btn("＋ 导入轨迹 JSON", "upload")
+        ? btn("训练样本", "showDataset") + btn("导入轨迹 JSON", "upload")
       : tabs[tab].filters
           .map(
             (s, i) =>
@@ -291,6 +291,7 @@ document.querySelector("nav").onclick = (e) => {
 };
 $("filters").onclick = (e) => {
   if (e.target.id === "upload") $("file").click();
+  if (e.target.id === "showDataset") openDataset();
   if (e.target.dataset.filter !== undefined) {
     filter = Number(e.target.dataset.filter);
     showFilters();
@@ -1089,7 +1090,7 @@ if (db.snapshot?.resources)
 switchTab(
   location.hash === "#car" && cars.length
     ? "car"
-    : ["#replay", "#upload"].includes(location.hash) || !maps.length
+    : ["#replay", "#upload", "#dataset"].includes(location.hash) || !maps.length
       ? "replay"
       : "map",
 );

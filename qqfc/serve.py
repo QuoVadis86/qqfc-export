@@ -11,6 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from shutil import copyfileobj
 
+from qqfc.dataset import inventory
 from qqfc.imports import history, import_replay
 from qqfc.qr import LIMIT
 
@@ -55,6 +56,9 @@ class Viewer(BaseHTTPRequestHandler):
             mime = "text/html; charset=utf-8"
         elif self.path == "/api/runs":
             return self.respond(history(root))
+        elif self.path == "/api/dataset":
+            with self.server.import_lock:
+                return self.respond(inventory(root))
         elif match := RESOURCE.fullmatch(self.path):
             key, name = match.groups()
             path = root / "uploads" / key / name

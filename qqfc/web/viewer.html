@@ -26,8 +26,8 @@
 <input id="file" type="file" accept=".json" hidden>
 <dialog id="importer" aria-labelledby="importTitle">
   <div class="row"><h2 id="importTitle">上传影子</h2><button id="closeImport" aria-label="关闭">×</button></div>
-  <p class="sub">选择单人影子文件，或粘贴官方分享截图。</p>
-  <input type="file" id="source" accept=".rep,.png,.jpg,.jpeg" hidden>
+  <p class="sub">可多选或拖入单人影子和官方分享图，也可粘贴截图。</p>
+  <input type="file" id="source" accept=".rep,.png,.jpg,.jpeg" multiple hidden>
   <button id="dropZone">
     <svg width="36" height="36" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M16 21V4m-7 7 7-7 7 7M5 19v6a3 3 0 0 0 3 3h16a3 3 0 0 0 3-3v-6"/></svg>
     <strong id="sourceName">点击选择或拖放文件</strong>
@@ -35,8 +35,17 @@
   </button>
   <p class="sub">REP 只在本机解析。分享图在本机识别，解析时会从腾讯下载对应录像。原始文件和解析结果保留在本机。</p>
   <p id="importStatus" role="status" aria-live="polite"></p>
+  <div id="batchErrors" hidden></div>
+  <button id="stopBatch" class="action" hidden>处理完当前文件后停止</button>
+  <button id="batchReport" class="action" hidden>查看训练样本</button>
   <button id="parse" class="action primary" disabled>一键解析</button>
   <a id="localLink" href="http://127.0.0.1:8741/#upload" hidden>打开本机解析页面 ↗</a>
+</dialog>
+<dialog id="dataset" aria-labelledby="datasetTitle">
+  <div class="row"><h2 id="datasetTitle">训练样本</h2><button id="closeDataset" aria-label="关闭训练样本">×</button></div>
+  <p id="datasetInfo" class="sub" role="status"></p>
+  <div id="datasetGroups"></div>
+  <div class="controls"><button class="action primary" id="addDataset">批量上传</button><button class="action" id="saveDataset" hidden>下载统计 JSON</button></div>
 </dialog>
 <div role="alert" id="error" hidden></div>
 <script>const db=/*CATALOG*/null;</script>

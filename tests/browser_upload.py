@@ -41,6 +41,7 @@ def check(page, url, shots):
     page.locator('[data-skill="21"]').click()
     page.screenshot(path=shots / "skills.png")
     page.locator("#skillCatalog summary").click()
+    page.wait_for_selector("#skillResults button")
     assert page.locator("#skillResults button").count() == 103
     page.locator("#skillSearch").fill("弹射甩尾")
     page.locator("#skillResults button").click()
@@ -66,6 +67,23 @@ def check(page, url, shots):
     assert len(f.value.path().read_bytes().splitlines()) == 1269
     page.reload()
     page.wait_for_selector("#archive")
+    page.locator("#importReplay").click()
+    rep = Path("exports/tiangong_84510/private/original.rep").read_bytes()
+    page.locator("#source").set_input_files(
+        [
+            {"name": name, "mimeType": "application/octet-stream", "buffer": data}
+            for name, data in [("one.rep", rep), ("bad.rep", b"bad"), ("two.rep", rep)]
+        ]
+    )
+    page.locator("#parse").click()
+    page.wait_for_selector("#batchReport")
+    assert "已有 2 · 失败 1" in page.locator("#importStatus").inner_text()
+    assert "bad.rep" in page.locator("#batchErrors").inner_text()
+    page.locator("#batchReport").click()
+    page.wait_for_selector("#datasetGroups section")
+    assert "独立场次 1" in page.locator("#datasetInfo").inner_text()
+    page.screenshot(path=shots / "dataset.png")
+    page.locator("#closeDataset").click()
     if os.environ.get("POSTER"):
         page.locator("#importReplay").click()
         page.locator("#source").set_input_files(os.environ["POSTER"])
@@ -74,7 +92,9 @@ def check(page, url, shots):
         page.locator("#importer:not([open]), #importStatus.problem").first.wait_for(
             state="attached", timeout=50000
         )
-        assert not page.locator("dialog").is_visible(), page.locator("#importStatus").inner_text()
+        assert not page.locator("#importer").is_visible(), page.locator(
+            "#importStatus"
+        ).inner_text()
         assert "1268" in page.locator("#frame").inner_text()
         print("Official QR passed")
     page.set_viewport_size({"width": 390, "height": 844})

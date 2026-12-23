@@ -730,6 +730,7 @@ select {
 .tools {
   gap: 20px;
 }
+#dataset,
 #importer {
   color: var(--fg);
   background: var(--card);
@@ -739,6 +740,54 @@ select {
   width: min(440px, calc(100% - 24px));
   box-shadow: 0 24px 70px #0007;
 }
+#dataset {
+  width: min(720px, calc(100% - 24px));
+  max-height: 88dvh;
+}
+#dataset .sub {
+  margin: 12px 0;
+  line-height: 1.8;
+}
+#datasetGroups {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+#datasetGroups section {
+  background: var(--bg);
+  font-size: 13px;
+  line-height: 1.8;
+}
+#datasetGroups h3 { margin: 0; font-size: 16px; }
+#datasetGroups progress {
+  display: block;
+  width: 100%;
+  accent-color: var(--mint);
+  height: 10px;
+  margin: 10px 0 6px;
+}
+#datasetGroups strong { color: var(--mint); }
+#datasetGroups .coverage {
+  padding: 10px 14px;
+  background: #153235;
+  color: var(--mint);
+  border-left: 3px solid var(--mint);
+  font-size: 13px;
+}
+#batchErrors {
+  max-height: 135px;
+  overflow: auto;
+  font-size: 13px;
+  color: var(--orange);
+  overflow-wrap: anywhere;
+}
+#sourceName { overflow-wrap: anywhere; }
+#stopBatch, #batchReport {
+  margin: 8px 0;
+  width: 100%;
+}
+#filters #showDataset { color: var(--mint); }
+#dataset::backdrop,
 #importer::backdrop {
   background: #040910c9;
   backdrop-filter: blur(5px);
@@ -746,7 +795,7 @@ select {
 #importer h2 {
   font-size: 22px;
 }
-#closeImport {
+#closeDataset, #closeImport {
   font-size: 25px;
   color: var(--muted);
   line-height: 1;
